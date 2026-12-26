@@ -1,0 +1,147 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SplitEase | Expense Splitter</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+
+  <header class="header">
+    <div class="logo">Split<span>Ease</span>.</div>
+    <nav>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#expenses">Expenses</a>
+      <a href="#balances">Balances</a>
+    </nav>
+  </header>
+
+  <main class="container" id="dashboard">
+
+    <section class="welcome">
+      <div>
+        <p class="eyebrow">YOUR SMART EXPENSE COMPANION</p>
+        <h1>Sharing expenses,<br><span>made simple.</span></h1>
+        <p class="welcome-text">Keep track of shared expenses without the awkward calculations.</p>
+      </div>
+      <div class="welcome-icon">✦</div>
+    </section>
+
+    <section class="stats">
+      <div class="stat-card">
+        <p>Total expenses</p>
+        <h2 id="totalSpent">₹0.00</h2>
+      </div>
+      <div class="stat-card">
+        <p>Transactions</p>
+        <h2 id="expenseCount">0</h2>
+      </div>
+      <div class="stat-card">
+        <p>People involved</p>
+        <h2 id="peopleCount">0</h2>
+      </div>
+    </section>
+
+    <section class="main-grid">
+
+      <div class="panel" id="expenses">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">GET STARTED</p>
+            <h2>Add an expense</h2>
+          </div>
+          <span class="heading-icon">＋</span>
+        </div>
+
+        <form id="expenseForm">
+
+          <div class="form-group">
+            <label for="expenseTitle">Expense name</label>
+            <input type="text" id="expenseTitle" placeholder="e.g. Dinner, groceries..." required>
+          </div>
+
+          <div class="form-group">
+            <label for="amount">Total amount (₹)</label>
+            <input type="number" id="amount" min="0.01" step="0.01" placeholder="e.g. 900" required>
+          </div>
+
+          <div class="form-group">
+            <label for="paidBy">Paid by</label>
+            <input type="text" id="paidBy" placeholder="Enter person's name" required>
+          </div>
+
+          <div class="form-group">
+            <label for="participants">Split between</label>
+            <input type="text" id="participants" placeholder="e.g. A, B, C" required>
+            <small>Separate names using commas.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="splitType">How should we split?</label>
+            <select id="splitType">
+              <option value="equal">Equal split</option>
+              <option value="custom">Custom split</option>
+            </select>
+          </div>
+
+          <div id="customShareFields" class="custom-share-fields" hidden>
+            <label class="custom-share-heading">Enter each person's share</label>
+            <div id="shareInputs"></div>
+            <div class="share-total" id="shareTotal">Assigned: ₹0.00</div>
+            <small id="shareStatus">Enter everyone's share.</small>
+          </div>
+
+          <button type="submit" class="primary-button">＋ Add Expense</button>
+          <p id="formMessage" class="form-message" aria-live="polite"></p>
+
+        </form>
+      </div>
+
+      <div class="right-column">
+
+        <section class="panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">YOUR ACTIVITY</p>
+              <h2>Recent expenses</h2>
+            </div>
+          </div>
+          <div id="expenseList" class="expense-list">
+            <p class="empty-state">No expenses yet. Add your first one!</p>
+          </div>
+        </section>
+
+        <section class="panel" id="balances">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">SETTLEMENT OVERVIEW</p>
+              <h2>Balances</h2>
+            </div>
+          </div>
+          <div id="balanceList">
+            <p class="empty-state">Your balances will appear here.</p>
+          </div>
+        </section>
+
+      </div>
+    </section>
+
+    <section class="tip-card">
+      <span>✦</span>
+      <div>
+        <h3>Little tip, big difference.</h3>
+        <p>Keep your shared expenses organised and make every split transparent.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <p>Made with ♡ | SplitEase © 2026</p>
+  </footer>
+
+</body>
+</html>
