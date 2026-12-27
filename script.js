@@ -1,374 +1,286 @@
+// PLAYFUL CHANGING HERO ILLUSTRATIONS
+const themes = [
+  { emoji: "♥", caption: "GOOD TIMES, TOGETHER", color: "#20C49A", shape: "46% 54% 57% 43% / 48% 43% 57% 52%" },
+  { emoji: "⌂", caption: "HOME IS BETTER SHARED", color: "#FFD76A", shape: "25% 75% 35% 65% / 55% 35% 65% 45%" },
+  { emoji: "✈", caption: "ADVENTURE AWAITS", color: "#FF765D", shape: "60% 40% 55% 45% / 40% 60% 40% 60%" },
+  { emoji: "🧳", caption: "PACK YOUR BAGS", color: "#A58BEA", shape: "42% 58% 62% 38% / 50% 50% 50% 50%" },
+  { emoji: "✳", caption: "MAKE EVERY MOMENT COUNT", color: "#FFB95F", shape: "55% 45% 35% 65% / 45% 55% 45% 55%" }
+];
+
+let currentTheme = 0;
+
+function changeHeroTheme() {
+  const illustration = document.getElementById("mainIllustration");
+  const emoji = document.getElementById("changingEmoji");
+  const caption = document.getElementById("changingCaption");
+
+  if (!illustration || !emoji || !caption) return;
+
+  currentTheme = (currentTheme + 1) % themes.length;
+  const theme = themes[currentTheme];
+
+  emoji.style.opacity = "0";
+  emoji.style.transform = "scale(.6) rotate(-20deg)";
+
+  setTimeout(() => {
+    illustration.style.background = theme.color;
+    illustration.style.borderRadius = theme.shape;
+    emoji.textContent = theme.emoji;
+    caption.textContent = theme.caption;
+    emoji.style.opacity = "1";
+    emoji.style.transform = "scale(1) rotate(5deg)";
+  }, 250);
+}
+
+setInterval(changeHeroTheme, 2600);
+
+
+// EXPENSE TRACKER
+const STORAGE_KEY = "splitease-colourful-expenses";
 
 const form = document.getElementById("expenseForm");
-const titleInput = document.getElementById("expenseTitle");
+const descriptionInput = document.getElementById("description");
 const amountInput = document.getElementById("amount");
 const paidByInput = document.getElementById("paidBy");
 const participantsInput = document.getElementById("participants");
-const splitTypeInput = document.getElementById("splitType");
-
-const customFields = document.getElementById("customShareFields");
-const shareInputs = document.getElementById("shareInputs");
-const shareTotal = document.getElementById("shareTotal");
-const shareStatus = document.getElementById("shareStatus");
 const formMessage = document.getElementById("formMessage");
-
-const expenseList = document.getElementById("expenseList");
-const balanceList = document.getElementById("balanceList");
 
 let expenses = [];
 
 try {
-  const savedExpenses = JSON.parse(localStorage.getItem("splitease-expenses"));
-  expenses = Array.isArray(savedExpenses) ? savedExpenses : [];
+  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+  expenses = Array.isArray(saved) ? saved : [];
 } catch {
   expenses = [];
 }
 
-const money = (paise) =>
-  new Intl.NumberFormat("en-IN", {
+function saveExpenses() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(expenses));
+}
+
+function money(amount) {
+  return new Intl.NumberFormat("en-IN", {
     style: "currency",
-    currency: "INR"
-  }).format(paise / 100);
+    currency: "INR",
+    maximumFractionDigits: 2
+  }).format(amount);
+}
 
-const toPaise = (amount) => Math.round(Number(amount) * 100);
-
-function escapeHTML(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
+function safeText(value) {
+  return String(value).replace(/[&<>"']/g, char => ({
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
     '"': "&quot;",
-    "'": "&#39;"
-  })[character]);
-}
-
-function saveExpenses() {
-  localStorage.setItem("splitease-expenses", JSON.stringify(expenses));
+    "'": "&#039;"
+  })[char]);
 }
 
 function getParticipants() {
-  return [...new Set(
-    participantsInput.value
-      .split(",")
-      .map(name => name.trim())
-      .filter(Boolean)
-  )];
-}
+  const names = participantsInput.value
+    .split(",")
+    .map(name => name.trim())
+    .filter(Boolean);
 
-function getEnteredShares() {
-  const shares = {};
+  const unique = new Map();
 
-  shareInputs.querySelectorAll("input[data-person]").forEach(input => {
-    shares[input.dataset.person] = input.value;
+  names.forEach(name => {
+    const key = name.toLowerCase();
+    if (!unique.has(key)) unique.set(key, name);
   });
 
-  return shares;
+  return [...unique.values()];
 }
 
-function renderShareInputs() {
-  const previousShares = getEnteredShares();
-  const participants = getParticipants();
-
-  shareInputs.innerHTML = "";
-
-  participants.forEach(person => {
-    const row = document.createElement("div");
-    row.className = "share-input-row";
-
-    const label = document.createElement("label");
-    label.textContent = person;
-
-    const input = document.createElement("input");
-    input.type = "number";
-    input.min = "0";
-    input.step = "0.01";
-    input.placeholder = "₹0.00";
-    input.dataset.person = person;
-    input.value = previousShares[person] ?? "";
-
-    input.addEventListener("input", updateShareTotal);
-
-    row.append(label, input);
-    shareInputs.appendChild(row);
-  });
-
-  updateShareTotal();
+function showMessage(message, success = false) {
+  formMessage.textContent = message;
+  formMessage.style.color = success ? "#168B68" : "#D65E51";
 }
 
-function updateShareTotal() {
-  let assigned = 0;
-  let allValid = true;
-
-  shareInputs.querySelectorAll("input[data-person]").forEach(input => {
-    if (input.value.trim() === "") {
-      allValid = false;
-      return;
-    }
-
-    const value = Number(input.value);
-
-    if (!Number.isFinite(value) || value < 0) {
-      allValid = false;
-      return;
-    }
-
-    assigned += toPaise(value);
-  });
-
-  shareTotal.textContent = `Assigned: ${money(assigned)}`;
-
-  const total = toPaise(amountInput.value || 0);
-
-  if (allValid && total > 0 && assigned === total) {
-    shareStatus.textContent = "✓ Perfect! Your shares match the total.";
-  } else if (total > 0 && assigned > total) {
-    shareStatus.textContent = `You're over by ${money(assigned - total)}.`;
-  } else if (total > 0 && assigned < total) {
-    shareStatus.textContent = `Remaining: ${money(total - assigned)}.`;
-  } else {
-    shareStatus.textContent = "Enter everyone's share.";
-  }
-}
-
-function toggleCustomSplit() {
-  const isCustom = splitTypeInput.value === "custom";
-
-  customFields.hidden = !isCustom;
-
-  if (isCustom) {
-    renderShareInputs();
-  }
-}
-
-participantsInput.addEventListener("input", () => {
-  if (splitTypeInput.value === "custom") {
-    renderShareInputs();
-  }
-});
-
-splitTypeInput.addEventListener("change", toggleCustomSplit);
-amountInput.addEventListener("input", updateShareTotal);
-
-function calculateEqualShares(total, participants) {
-  const baseShare = Math.floor(total / participants.length);
-  const remainder = total % participants.length;
-
-  const shares = {};
-
-  participants.forEach((person, index) => {
-    shares[person] = baseShare + (index < remainder ? 1 : 0);
-  });
-
-  return shares;
-}
-
-form.addEventListener("submit", (event) => {
+form.addEventListener("submit", event => {
   event.preventDefault();
-  formMessage.textContent = "";
 
-  const title = titleInput.value.trim();
+  const description = descriptionInput.value.trim();
   const amount = Number(amountInput.value);
-  const total = toPaise(amount);
   const paidBy = paidByInput.value.trim();
   const participants = getParticipants();
-  const splitType = splitTypeInput.value;
 
-  if (!title || !paidBy || !participants.length) {
-    formMessage.textContent = "Please complete all the fields.";
+  if (!description || !paidBy) {
+    showMessage("Please fill in all the fields.");
     return;
   }
 
-  if (!Number.isFinite(amount) || total <= 0) {
-    formMessage.textContent = "Please enter a valid expense amount.";
+  if (!Number.isFinite(amount) || amount <= 0) {
+    showMessage("Please enter a valid amount.");
     return;
   }
 
-  if (participants.length < 1) {
-    formMessage.textContent = "Add at least one participant.";
+  if (participants.length === 0) {
+    showMessage("Add at least one participant.");
     return;
   }
 
-  let shares;
+  const actualPayer = participants.find(
+    name => name.toLowerCase() === paidBy.toLowerCase()
+  );
 
-  if (splitType === "equal") {
-    shares = calculateEqualShares(total, participants);
-  } else {
-    shares = {};
-    let assigned = 0;
-    let valid = true;
-
-    shareInputs.querySelectorAll("input[data-person]").forEach(input => {
-      const value = input.value.trim();
-
-      if (value === "" || !Number.isFinite(Number(value)) || Number(value) < 0) {
-        valid = false;
-        return;
-      }
-
-      const paise = toPaise(value);
-      shares[input.dataset.person] = paise;
-      assigned += paise;
-    });
-
-    if (!valid || Object.keys(shares).length !== participants.length) {
-      formMessage.textContent = "Please enter a valid share for every person.";
-      return;
-    }
-
-    if (assigned !== total) {
-      formMessage.textContent =
-        `Your shares total ${money(assigned)}. They must add up to ${money(total)}.`;
-      return;
-    }
+  if (!actualPayer) {
+    showMessage("Include the person who paid in the participants.");
+    return;
   }
 
-  const expense = {
-    id: Date.now().toString() + Math.random().toString(16).slice(2),
-    title,
-    amount: total,
-    paidBy,
+  // Split the amount into paise to avoid rounding errors.
+  const totalPaise = Math.round(amount * 100);
+  const baseShare = Math.floor(totalPaise / participants.length);
+  let remainder = totalPaise - baseShare * participants.length;
+
+  const shares = {};
+
+  participants.forEach(person => {
+    const extra = remainder > 0 ? 1 : 0;
+    remainder -= extra;
+    shares[person] = (baseShare + extra) / 100;
+  });
+
+  expenses.unshift({
+    id: Date.now() + Math.random(),
+    description,
+    amount: totalPaise / 100,
+    paidBy: actualPayer,
     participants,
-    splitType,
     shares,
     date: new Date().toISOString()
-  };
+  });
 
-  expenses.unshift(expense);
   saveExpenses();
-  renderApp();
+  renderDashboard();
 
   form.reset();
-  customFields.hidden = true;
-  shareInputs.innerHTML = "";
-  formMessage.textContent = "✓ Expense added successfully!";
+  showMessage("Lovely! Your expense has been added. ✨", true);
 });
-
-function deleteExpense(id) {
-  expenses = expenses.filter(expense => expense.id !== id);
-  saveExpenses();
-  renderApp();
-}
-
-expenseList.addEventListener("click", (event) => {
-  const button = event.target.closest("[data-delete]");
-
-  if (button) {
-    deleteExpense(button.dataset.delete);
-  }
-});
-
-function renderExpenses() {
-  if (!expenses.length) {
-    expenseList.innerHTML =
-      '<p class="empty-state">No expenses yet. Add your first one!</p>';
-    return;
-  }
-
-  expenseList.innerHTML = expenses.map(expense => {
-    const date = expense.date
-      ? new Date(expense.date).toLocaleDateString("en-IN")
-      : "";
-
-    const splitLabel = expense.splitType === "custom"
-      ? "Custom split"
-      : "Equal split";
-
-    return `
-      <div class="expense-item">
-        <div class="expense-info">
-          <h3>${escapeHTML(expense.title)}</h3>
-          <p>Paid by ${escapeHTML(expense.paidBy)} · ${date}</p>
-          <p>${escapeHTML(expense.participants.join(", "))} · ${splitLabel}</p>
-        </div>
-        <div class="expense-right">
-          <div class="expense-amount">${money(expense.amount)}</div>
-          <button class="delete-button" data-delete="${escapeHTML(expense.id)}">
-            Delete
-          </button>
-        </div>
-      </div>
-    `;
-  }).join("");
-}
 
 function calculateBalances() {
   const balances = {};
 
   expenses.forEach(expense => {
-    const total = Number(expense.amount);
-    const participants = expense.participants || [];
+    expense.participants.forEach(person => {
+      if (!(person in balances)) balances[person] = 0;
+    });
 
-    if (!Number.isFinite(total)) return;
+    balances[expense.paidBy] += expense.amount;
 
-    balances[expense.paidBy] = (balances[expense.paidBy] || 0) + total;
-
-    participants.forEach(person => {
-      let share;
-
-      if (expense.shares && expense.shares[person] !== undefined) {
-        share = Number(expense.shares[person]);
-      } else {
-        share = Math.floor(total / participants.length);
-      }
-
-      balances[person] = (balances[person] || 0) - share;
+    Object.entries(expense.shares).forEach(([person, share]) => {
+      balances[person] -= share;
     });
   });
 
   return balances;
 }
 
-function renderBalances() {
-  const balances = calculateBalances();
+function renderExpenses() {
+  const list = document.getElementById("expenseList");
+  const count = document.getElementById("activityCount");
 
-  const people = Object.entries(balances)
-    .filter(([, balance]) => balance !== 0)
-    .sort((a, b) => b[1] - a[1]);
+  count.textContent = `${expenses.length} ${expenses.length === 1 ? "entry" : "entries"}`;
 
-  if (!people.length) {
-    balanceList.innerHTML =
-      '<p class="empty-state">Your balances will appear here.</p>';
+  if (expenses.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <span>✳</span>
+        <h3>Nothing here yet!</h3>
+        <p>Add your first expense and it'll show up here.</p>
+      </div>
+    `;
     return;
   }
 
-  balanceList.innerHTML = people.map(([person, balance]) => {
-    const positive = balance > 0;
+  list.innerHTML = expenses.map(expense => {
+    const date = new Date(expense.date).toLocaleDateString("en-IN");
 
     return `
-      <div class="balance-item">
-        <div class="balance-info">
-          <h3>${escapeHTML(person)}</h3>
-          <p>${positive ? "Is owed" : "Owes"}</p>
+      <div class="expense-item">
+        <div class="expense-left">
+          <div class="expense-symbol">${safeText(expense.description.charAt(0).toUpperCase())}</div>
+          <div>
+            <strong>${safeText(expense.description)}</strong>
+            <small>Paid by ${safeText(expense.paidBy)} · ${date}</small>
+          </div>
         </div>
-        <div class="balance-amount ${positive ? "positive" : "negative"}">
-          ${money(Math.abs(balance))}
+        <div class="expense-right">
+          <strong>${money(expense.amount)}</strong>
+          <button class="delete-button" data-delete="${expense.id}">Remove</button>
         </div>
       </div>
     `;
   }).join("");
 }
 
-function renderStats() {
-  const total = expenses.reduce((sum, expense) => {
-    return sum + (Number(expense.amount) || 0);
-  }, 0);
+function renderBalances() {
+  const list = document.getElementById("balanceList");
+  const balances = calculateBalances();
 
+  const people = Object.entries(balances).sort((a, b) =>
+    a[0].localeCompare(b[0])
+  );
+
+  if (!people.length) {
+    list.innerHTML = `<p class="empty-balance">Your balances will appear here.</p>`;
+    return;
+  }
+
+  list.innerHTML = people.map(([person, balance]) => {
+    const value = Math.abs(balance) < 0.005 ? 0 : balance;
+
+    let message = "All settled";
+    let className = "";
+
+    if (value > 0) {
+      message = `Gets ${money(value)}`;
+      className = "positive";
+    } else if (value < 0) {
+      message = `Owes ${money(Math.abs(value))}`;
+      className = "negative";
+    }
+
+    return `
+      <div class="balance-row">
+        <span>${safeText(person)}</span>
+        <span class="${className}">${message}</span>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderStats() {
+  const total = expenses.reduce((sum, expense) => sum + expense.amount, 0);
   const people = new Set();
 
   expenses.forEach(expense => {
-    people.add(expense.paidBy);
-    (expense.participants || []).forEach(person => people.add(person));
+    expense.participants.forEach(person => people.add(person));
   });
 
-  document.getElementById("totalSpent").textContent = money(total);
+  document.getElementById("totalExpenses").textContent = money(total);
   document.getElementById("expenseCount").textContent = expenses.length;
   document.getElementById("peopleCount").textContent = people.size;
 }
 
-function renderApp() {
+function renderDashboard() {
+  renderStats();
   renderExpenses();
   renderBalances();
-  renderStats();
 }
 
-renderApp();
+document.getElementById("expenseList").addEventListener("click", event => {
+  const button = event.target.closest("[data-delete]");
+
+  if (!button) return;
+
+  const id = Number(button.dataset.delete);
+  expenses = expenses.filter(expense => expense.id !== id);
+
+  saveExpenses();
+  renderDashboard();
+  showMessage("Expense removed.", true);
+});
+
+renderDashboard();
